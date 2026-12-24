@@ -214,5 +214,29 @@
     "answer": "1) Hierarchical-to-Relational impedance: flattening nested segments without modeling proper surrogate keys/foreign keys creates join explosions or denormalized update anomalies. 2) Implicit segment ordering & twin chains: legacy COBOL often relies on physical insert order (GU/GN/GNP) that has zero guarantee in SQL unless you explicitly add sequence/timestamp columns + ORDER BY. 3) Logical relationships & secondary indexes: hidden cross-DB pointers must be explicitly mapped to referential constraints or association tables. 4) Concurrency/Transaction semantics: IMS BMP checkpoint/restart (CHKP/XRST) and MPR scheduling differ fundamentally from DB2 isolation levels and REST microservices—especially error handling when status code 'GE'/'GB' is replaced by SQLCODE +100 or exceptions.",
     "followUp": "How do you validate that a flattened SQL query returns the exact same segment traversal order as an IMS GNP loop?",
     "addedDate": "2026-12-24"
+  },
+  {
+    "id": 19,
+    "type": "qa",
+    "firmStyle": "KPMG",
+    "topic": "CDC Streaming (IIDR / Kafka)",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-24",
+    "didYouKnow": "IFI 306 captures DB2 log records in real time, yet IIDR buffers uncommitted UORs until COMMIT - so one 5M-row batch job without frequent commits can spike CDC staging memory and stall downstream Kafka lag.",
+    "question": "Your IIDR-to-Kafka CDC pipeline feeding fraud analytics lagged 45 minutes during EOD batch, causing stale alerts and audit gaps. How do you stabilize latency, preserve ordering, and guarantee replayable SOX integrity?",
+    "answer": "1) Check IIDR latency metrics and DB2 DISPLAY THREAD to isolate long uncommitted UORs, IFI 306 read delay, or Kafka backpressure. 2) Mandate batch commits (10k rows), isolate high-churn tables into dedicated subscriptions, and govern DATA CAPTURE CHANGES. 3) Key Kafka partitions by immutable ID (e.g., Account ID) to preserve ordering while scaling consumers. 4) Emit Avro with Schema Registry plus DB2 RBA/LRSN so consumers perform idempotent upserts under at-least-once delivery. 5) Monitor archive-log reads (avoiding VTS tape stalls), automate daily count/checksum reconciliations for SOX audit, and track IIDR capture CPU vs zIIP spillover.",
+    "followUp": "How do you execute a zero-downtime DB2 ALTER TABLE column addition or historical initial-load refresh without dropping or duplicating live Kafka events?"
+  },
+  {
+    "id": 20,
+    "type": "dyk",
+    "firmStyle": "EY",
+    "topic": "SMF / RMF Capacity & R4HA Analysis",
+    "difficulty": "Executive",
+    "addedDate": "2026-12-24",
+    "didYouKnow": "SCRT bills MLC software on the single peak hourly R4HA MSU across the entire month - so one 4-hour misbehaving batch window or unmonitored zIIP spillover into GP engines can set the bank's IBM license invoice for 30 days.",
+    "question": "Monthly IBM SCRT billing jumped 14% with flat business volume and no runaway job. Using SMF/RMF, how do you isolate the root cause and prove whether it stems from real demand or zIIP spillover?",
+    "answer": "1) Pull SMF 70-1 and RMF CPC/LPAR reports for the exact SCRT peak hour to verify R4HA MSUs, Defined/Group Capacity, and soft-capping delay. 2) Check SMF 72-3 by WLM service class plus SMF 70-1 zIIP metrics to detect zIIP-eligible work overflowing onto billable GPs. 3) Correlate SMF 30 interval records (subtypes 2/3/4) to flag cumulative batch/STC growth and SMF 89 to tie the spike to DB2, CICS, or MQ. 4) Drill into DB2 SMF 101 (in-DB2 CPU) or CICS SMF 110 for access-path regressions or scan volume. 5) Compare against recent WLM policy, HiperDispatch, or hardware upgrades before modeling TFP vs tuning ROI.",
+    "followUp": "When is moving from SCRT R4HA billing to Tailored Fit Pricing (TFP) financially worse for a client with sharp, infrequent month-end spikes?"
   }
 ]
