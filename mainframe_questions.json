@@ -238,5 +238,29 @@
     "question": "Monthly IBM SCRT billing jumped 14% with flat business volume and no runaway job. Using SMF/RMF, how do you isolate the root cause and prove whether it stems from real demand or zIIP spillover?",
     "answer": "1) Pull SMF 70-1 and RMF CPC/LPAR reports for the exact SCRT peak hour to verify R4HA MSUs, Defined/Group Capacity, and soft-capping delay. 2) Check SMF 72-3 by WLM service class plus SMF 70-1 zIIP metrics to detect zIIP-eligible work overflowing onto billable GPs. 3) Correlate SMF 30 interval records (subtypes 2/3/4) to flag cumulative batch/STC growth and SMF 89 to tie the spike to DB2, CICS, or MQ. 4) Drill into DB2 SMF 101 (in-DB2 CPU) or CICS SMF 110 for access-path regressions or scan volume. 5) Compare against recent WLM policy, HiperDispatch, or hardware upgrades before modeling TFP vs tuning ROI.",
     "followUp": "When is moving from SCRT R4HA billing to Tailored Fit Pricing (TFP) financially worse for a client with sharp, infrequent month-end spikes?"
+  },
+  {
+    "id": 21,
+    "type": "qa",
+    "firmStyle": "KPMG",
+    "topic": "Mainframe DevOps (DBB / Zowe / Git)",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2026-12-25",
+    "didYouKnow": "IBM DBB tracks copybook, SQL INCLUDE, and BMS dependencies in its Metadata Store. Without impact-build rules and binary artifact promotion, a 1-line edit can waste MSU on full recompiles and drift DBRM timestamps (-818).",
+    "question": "After moving 1,500 COBOL/DB2 modules to Git, IBM DBB, and Zowe, a 1-line copybook edit triggers 3-hour builds, DB2 -818 mismatches, and failed multi-branch deploys. How do you re-architect the pipeline?",
+    "answer": "1. Configure DBB impact builds (zAppBuild + Metadata Store) to recompile only modules referencing changed copybooks/DCLGENs. 2. Isolate parallel feature branches with unique build HLQs and Zowe CLI/z/OSMF team configs using token auth (API ML/MFA). 3. Package each build's load module, DBRM, and BMS map as an immutable tarball in Artifactory/Nexus; never recompile per stage. 4. Eliminate SQLCODE -818 via Wazi Deploy/UCD synchronizing DB2 BIND PACKAGE and CICS NEWCOPY in one window, preserving consistency tokens. 5. Add PR gates for ZUnit/Galasa tests, COBOL v6 compile flags, and automated static scans for copybook offset/REDEFINES changes.",
+    "followUp": "How do you handle a mid-release hotfix rollback when a DB2 schema change and DBRM bind shipped together via Wazi Deploy?"
+  },
+  {
+    "id": 22,
+    "type": "dyk",
+    "firmStyle": "Deloitte",
+    "topic": "RACF, ICSF & Pervasive Encryption",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-25",
+    "didYouKnow": "With z/OS Data Set Encryption (AES-256-XTS), RACF separates data access from key access: DFSMSdss physical backups copy ciphertext with zero CSFKEYS access, yet reading cleartext requires both DATASET and CSFKEYS authorization.",
+    "question": "A bank enabled z/OS Pervasive Encryption on customer VSAM files to pass PCI/SOX audits, yet cleartext leaked into batch sort/dump files and DB2 backups. How do you close those gaps architecturally?",
+    "answer": "1. Update SMS ACS routines to enforce AES-256-XTS KEYLABELs on VSAM, basic/large/extended sequential datasets, GDGs, and DB2 active/archive logs plus image copies; cover SORTWK/temp via controller FDE (DS8900F) or product-level encryption. 2. Enforce RACF separation of duties: give ops STGADMIN/DATASET rights for DFSMSdss physical backups without CSFKEYS READ, restricting decryption strictly to app/batch IDs via CSFKEYS. 3. Set ICSF CKDS keys with SYMCPACFWRAP(YES) SYMCPACFRET(YES) under Crypto Express HSM master keys for ~1-3% CPU CPACF overhead. 4. Audit zero-plaintext compliance via SMF 14/15/64 encryption flags plus SMF 80/82 (RACF/ICSF). 5. Restrict/encrypt SVC dumps and rotate keys via REPRO/REORG.",
+    "followUp": "How do you rotate an AES-256 KEYLABEL across a 500GB 24x7 DB2 tablespace without violating RTO or triggering an application outage?"
   }
 ]
