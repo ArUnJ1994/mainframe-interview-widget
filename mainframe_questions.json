@@ -262,5 +262,29 @@
     "question": "A bank enabled z/OS Pervasive Encryption on customer VSAM files to pass PCI/SOX audits, yet cleartext leaked into batch sort/dump files and DB2 backups. How do you close those gaps architecturally?",
     "answer": "1. Update SMS ACS routines to enforce AES-256-XTS KEYLABELs on VSAM, basic/large/extended sequential datasets, GDGs, and DB2 active/archive logs plus image copies; cover SORTWK/temp via controller FDE (DS8900F) or product-level encryption. 2. Enforce RACF separation of duties: give ops STGADMIN/DATASET rights for DFSMSdss physical backups without CSFKEYS READ, restricting decryption strictly to app/batch IDs via CSFKEYS. 3. Set ICSF CKDS keys with SYMCPACFWRAP(YES) SYMCPACFRET(YES) under Crypto Express HSM master keys for ~1-3% CPU CPACF overhead. 4. Audit zero-plaintext compliance via SMF 14/15/64 encryption flags plus SMF 80/82 (RACF/ICSF). 5. Restrict/encrypt SVC dumps and rotate keys via REPRO/REORG.",
     "followUp": "How do you rotate an AES-256 KEYLABEL across a 500GB 24x7 DB2 tablespace without violating RTO or triggering an application outage?"
+  },
+  {
+    "id": 23,
+    "type": "qa",
+    "firmStyle": "KPMG",
+    "topic": "SOX ITGC / PCI-DSS Audit Controls",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2026-12-26",
+    "didYouKnow": "SMF Type 80 alone misses unauthorized dataset changes via privileged utilities. Pair SMF 42/80/90 with immutable SIEM streaming and DB2 Audit Policies; under PCI-DSS v4.0, cleartext PANs in dumps or SYSOUT trigger findings.",
+    "question": "A KPMG SOX ITGC & PCI-DSS v4.0 audit flags standing privileged access to prod DB2 PAN tables, weak firecall reviews, and mutable SMF logs. How do you remediate without halting 24x7 CICS/batch?",
+    "answer": "1) Kill standing access: replace permanent RACF OPERATIONS/SYSADM with JIT firecall IDs tied to change tickets via PAM/zSecure, auto-revoking at expiry. 2) Enforce SoD: set DB2 SEPARATE_SECURITY=YES so SYSADM cannot grant access; split RACF admin, DB2 SECADM, and deployers; lock down APF/BPX.SUPERUSER and SYS1.LINKLIB. 3) Shrink PCI scope: apply DB2 Row/Column Access Control (RCAC) masking, ICSF tokenization, and scrub PANs from SYSOUT, CEEDUMP, and MQ logs. 4) Immutable logs: stream SMF 42(6), 80, 90, and DB2 IFCID 140/361 from logstreams to WORM SIEM. 5) Continuous controls: automate daily APF/exit integrity scans, ticket-to-firecall reconciliation, and quarterly UARs.",
+    "followUp": "How do you prove to auditors that a rogue SYSADM did not pause DB2 audit traces or SMF recording during a 10-minute breach window?"
+  },
+  {
+    "id": 24,
+    "type": "dyk",
+    "firmStyle": "EY",
+    "topic": "GDPS, Safeguarded Copy & Cyber Vault",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-26",
+    "didYouKnow": "GDPS Metro/Global Mirror replicates ransomware and DB2 logical corruption in milliseconds. DS8000 Safeguarded Copy snapshots are non-addressable by z/OS hosts, and Cyber Vault isolates them in a fenced LPAR with dual-control quorum.",
+    "question": "A CISO claims GDPS Metro Mirror guarantees cyber resilience. Why does synchronous replication fail against logical corruption, and how do you architect Safeguarded Copy + Cyber Vault for clean recovery?",
+    "answer": "1) DR != Cyber: Metro/Global Mirror replicates corrupt writes (DB2 drops, encrypted VSAM, ICF damage) instantly; cyber needs immutable isolation. 2) DS8000 SGC + GDPS LCP: capture host-unaddressable, consistency-group Safeguarded Copies (hourly/48h, daily/14d) with dual-control custody blocking single-admin purge. 3) Cyber Vault: recover snapshots into a fenced LPAR with no prod TCP/IP, JES, or XCF links and isolated catalogs. 4) Forensic validation: run DB2 CHECK DATA/INDEX, VSAM EXAMINE, and SMF/integrity scans to verify the last-known-good copy. 5) Consistent restart: align DB2 BSDS, archive logs, MQ logs, and batch checkpoints to the validated timestamp.",
+    "followUp": "How do you size DS8000 Safeguarded Copy repository capacity and handle a slow dormant corruption that evaded detection past your 14-day retention?"
   }
 ]
