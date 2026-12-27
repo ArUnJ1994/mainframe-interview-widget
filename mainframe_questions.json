@@ -286,5 +286,29 @@
     "question": "A CISO claims GDPS Metro Mirror guarantees cyber resilience. Why does synchronous replication fail against logical corruption, and how do you architect Safeguarded Copy + Cyber Vault for clean recovery?",
     "answer": "1) DR != Cyber: Metro/Global Mirror replicates corrupt writes (DB2 drops, encrypted VSAM, ICF damage) instantly; cyber needs immutable isolation. 2) DS8000 SGC + GDPS LCP: capture host-unaddressable, consistency-group Safeguarded Copies (hourly/48h, daily/14d) with dual-control custody blocking single-admin purge. 3) Cyber Vault: recover snapshots into a fenced LPAR with no prod TCP/IP, JES, or XCF links and isolated catalogs. 4) Forensic validation: run DB2 CHECK DATA/INDEX, VSAM EXAMINE, and SMF/integrity scans to verify the last-known-good copy. 5) Consistent restart: align DB2 BSDS, archive logs, MQ logs, and batch checkpoints to the validated timestamp.",
     "followUp": "How do you size DS8000 Safeguarded Copy repository capacity and handle a slow dormant corruption that evaded detection past your 14-day retention?"
+  },
+  {
+    "id": 25,
+    "type": "qa",
+    "firmStyle": "Deloitte",
+    "topic": "Parallel Sysplex & CF Sizing",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-27",
+    "didYouKnow": "In RMF 74.4, async conversion of CF requests is driven not just by link distance but by subchannel contention and CF CPU queueing. Also, DB2 GBP ratio mismatches cause directory reclaims that force synchronous disk reads at scale.",
+    "question": "Adding a 4th DB2 data-sharing member pushed CF1 CPU to 92% and spiked OLTP latency with false lock contention. How do you triage RMF data, right-size CF structures, and eliminate the bottleneck?",
+    "answer": "1) Inspect RMF CF Activity (SMF 74.4) and XCF (74.2): isolate CF busy, sync-to-async spikes, subchannel delays, and false vs real lock contention. 2) Check DB2 -DISPLAY GROUPBUFFERPOOL and IFCID 225; scale LOCK structure size to the next power-of-2 entry count to cut hash-collision false contention <0.5%, and tune GBP RATIO/SIZE via CFSizer to stop directory reclaims. 3) Rebalance LOCK, SCA, and GBP across CF1/CF2 via SETXCF START,REALLOCATE, disabling unnecessary duplexing. 4) Use CICSPlex SM routing affinity and DB2 MEMBER CLUSTER to localize L-locks and reduce P-locks. 5) Assign dedicated CF engines (DYNDISP=OFF) and re-baseline with SMF 74.4.",
+    "followUp": "If CF1 fails mid-peak, how do you prove CF2 has enough memory and CPU headroom to absorb every structure rebuild without triggering a sysplex stall?"
+  },
+  {
+    "id": 26,
+    "type": "dyk",
+    "firmStyle": "KPMG",
+    "topic": "Tailored Fit Pricing & FinOps",
+    "difficulty": "Executive",
+    "addedDate": "2026-12-27",
+    "didYouKnow": "Under IBM Tailored Fit Pricing (TFP) Consumption, shifting batch off-peak stops cutting bills. Unlike R4HA/AWLC, every MSU burned counts toward your annual baseline; only eliminating total CPU work avoids overage fees.",
+    "question": "A bank moved from AWLC to IBM TFP Enterprise Consumption, yet annual MSU spend rose 9% despite strict WLM LPAR caps. How do you explain this to the CIO and redesign FinOps governance to stop overages?",
+    "answer": "1) Explain the model: AWLC billed monthly R4HA peaks, while TFP Consumption prices cumulative annual MSUs against a baseline plus overage tiers. 2) Drop obsolete R4HA capping: WLM soft caps defer work without cutting total MSUs and hurt SLAs with dispatch overhead. 3) Cut total GP-CPU burn: recompile hot modules with COBOL v6 OPT(2)/ARCH, tune top SMF 101 DB2 SQL, and maximize zIIP offload (excluded from TFP MSU). 4) Isolate non-prod into TFP DevTest Solution containers so QA/perf regressions do not eat production MSU allowance. 5) Launch FinOps showback/chargeback via SMF 30/70/89 and SCRT mapped to app owners with automated quarterly burn-rate alerts.",
+    "followUp": "Wait: if a new regulatory mandate forces 20% higher payment volume, how do you negotiate TFP growth-tier resets vs building a zIIP-first architecture?"
   }
 ]
