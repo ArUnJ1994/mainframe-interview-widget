@@ -334,5 +334,29 @@
     "question": "During a COBOL v4.2 to v6.4 RENT upgrade, a legacy HLASM encryption subroutine starts throwing intermittent S0C4 and U4087 abends in prod. How do you stabilize COBOL-HLASM interop safely?",
     "answer": "1. Audit linkage: wrap HLASM with LE macros (CEEENTRY/CEETERM) or strictly save/restore R14-R12 (especially R12 CAA pointer and 64-bit high halves via STMG/LMG). 2. Fix addressing: check AMODE/RMODE in AMBLIST; reassemble to AMODE 31 where possible, or isolate AMODE 24 calls with a stub copying parms below 16MB (avoid ALL31(OFF) in CICS). 3. Honor v6 RENT memory: pass all data via R1 parm lists (handling the X'80' VL end bit) and stop assuming WORKING-STORAGE lives inside the load module; it now sits in LE heap. 4. Catch corruption in QA using LE STORAGE(FE,FD,FB,0), HEAPCHK(ON), and CEE3DMP to inspect R13 save-area chains. 5. De-risk long term: replace custom HLASM crypto with ICSF CSNB* APIs or COBOL v6 intrinsics.",
     "followUp": "When retiring an undocumented 30-year-old HLASM module, how do you prove bit-for-bit parity to Deloitte SOX auditors before cutover?"
+  },
+  {
+    "id": 29,
+    "type": "qa",
+    "firmStyle": "KPMG",
+    "topic": "JCL, JES2/JES3 & Workload Scheduling",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2026-12-29",
+    "didYouKnow": "JES2 only frees SPOOL space after output groups purge, so one held EOD job with giant SYSOUT can trigger $HASP050 plex-wide. SPIN=UNALLOC with FREE=CLOSE releases spin datasets at step close, cutting spool and ENQ hold times.",
+    "question": "During EOD, 300 parallel IWS/Control-M jobs stall with $HASP050 JES2 SPOOL at 96% and SYSDSN ENQ waits on a shared GDG(+1) and report dataset. How do you protect the SLA tonight and harden JES2 and scheduling?",
+    "answer": "1. Stabilize SPOOL: Run $D SPL,JOBS=10 to find top consumers; archive or purge stale output ($S OFFLOAD or $PO JQ,ALL,DAYS>n) and route critical-path work through a reserved WLM-managed JOBCLASS with SCHENV protection. 2. Break ENQs: Run D GRS,C to pinpoint SYSDSN/SYSIGGV2 holders; isolate GDG(+1) writes from parallel readers into upstream micro-jobs, release DDs early with FREE=CLOSE, and switch read-only jobs to DISP=SHR. 3. Harden JES2: Set SPIN=UNALLOC on large SYSOUT, automate SPOOLDEF TGWARN alerts for offload, and add dynamic spool volumes via $S SPOOL(volser). 4. Scheduler: Cap parallel streams with IWS/Control-M quantitative resources, monitor SMF 30/26 critical-path drift, and SOX-log manual restarts or overrides.",
+    "followUp": "When migrating from JES3 to JES2, which workload scheduling behaviors break—like setup/HWS pre-staging or DJC nets—and how do you preserve them?"
+  },
+  {
+    "id": 30,
+    "type": "dyk",
+    "firmStyle": "EY",
+    "topic": "DFSORT / ICETOOL Advanced",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-29",
+    "didYouKnow": "On z15/z16, DFSORT ZSORT offloads eligible sorts to the SORTL hardware accelerator—cutting CP CPU and R4HA MSU—yet exits (E15/E35), JOINKEYS, or tiny files silently fall back to software sort unless checked in SYSOUT/SMF 16.",
+    "question": "EY asks: A 2-billion-row VB reconciliation using JOINKEYS hits ICE046A and spikes z16 MSU. Why did ZSORT bypass it, and what DFSORT/ICETOOL tuning fixes both memory spills and CPU cost?",
+    "answer": "1. Push down filters: Move INCLUDE/OMIT and INREC into JNF1CNTL/JNF2CNTL so JOINKEYS trims rows and keys before its two internal sorts, cutting SORTWK and memory. 2. Skip redundant sorts: Add SORTED,NOSEQCK on ordered UNLOAD/KSDS inputs and use REFORMAT FIELDS=(...,?) with JOIN UNPAIRED,F1,F2 to emit matched/unmatched audit files in one OUTFIL pass. 3. Stop ICE046A on VB: Set AVGRLEN=n (plus FILSZ=En for tape/pipes) so DFSORT doesn't assume LRECL/2; tune DSA/MOSIZE for memory-object sorts and DYNALLOC=(,n) on EAV. 4. Unlock ZSORT: Drop avoidable E15/E35 exits and verify SORTL acceleration in SYSOUT/SMF 16—or isolate sort-only steps via ICETOOL to capture hardware offload.",
+    "followUp": "How does an accidental duplicate key in a many-to-many JOINKEYS silently bloat output and ruin SOX reconciliation totals, and how do you guard it?"
   }
 ]
