@@ -358,5 +358,29 @@
     "question": "EY asks: A 2-billion-row VB reconciliation using JOINKEYS hits ICE046A and spikes z16 MSU. Why did ZSORT bypass it, and what DFSORT/ICETOOL tuning fixes both memory spills and CPU cost?",
     "answer": "1. Push down filters: Move INCLUDE/OMIT and INREC into JNF1CNTL/JNF2CNTL so JOINKEYS trims rows and keys before its two internal sorts, cutting SORTWK and memory. 2. Skip redundant sorts: Add SORTED,NOSEQCK on ordered UNLOAD/KSDS inputs and use REFORMAT FIELDS=(...,?) with JOIN UNPAIRED,F1,F2 to emit matched/unmatched audit files in one OUTFIL pass. 3. Stop ICE046A on VB: Set AVGRLEN=n (plus FILSZ=En for tape/pipes) so DFSORT doesn't assume LRECL/2; tune DSA/MOSIZE for memory-object sorts and DYNALLOC=(,n) on EAV. 4. Unlock ZSORT: Drop avoidable E15/E35 exits and verify SORTL acceleration in SYSOUT/SMF 16—or isolate sort-only steps via ICETOOL to capture hardware offload.",
     "followUp": "How does an accidental duplicate key in a many-to-many JOINKEYS silently bloat output and ruin SOX reconciliation totals, and how do you guard it?"
+  },
+  {
+    "id": 31,
+    "type": "qa",
+    "firmStyle": "Deloitte",
+    "topic": "VSAM RLS & Coupling Facility",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-30",
+    "didYouKnow": "VSAM RLS buffers use a 64-bit SMSVSAM local pool plus CF cache structures; cross-invalidation (XI) spikes happen on hot keys without I/O. Retained locks survive CICS abends until CICS backout or controlled SHCDS recovery clears them.",
+    "question": "After moving a busy CICS ledger from FOR to VSAM RLS across 3 Sysplex LPARs, peak writes hit RESP(LOCKED), AFCG deadlocks, and CF XI spikes. How do you triage and stabilize it?",
+    "answer": "1. Pull SMF 42 subtypes 15-19 and RMF CF Activity to separate IGWLOCK00 false lock contention from CF cache cross-invalidation (XI) and castout stalls. 2. Run IDCAMS SHCDS LISTDS and LISTSUBSYS to find CICS regions holding retained locks; complete CICS backout recovery first, never blindly purging locks. 3. Rebuild IGWLOCK00 with larger power-of-2 lock entries and isolate hot KSDS clusters onto dedicated SMS CF Cache Sets to stop XI thrashing. 4. Use RLS=NRI for tolerant batch reads, tune CICS DTIMOUT/RLSTMOUT and CF duplexing, and verify BWO(TYPECICS) logstream recovery. 5. Gate SHCDS override commands behind RACF firecall and SOX audit logging.",
+    "followUp": "How do you size IGWLOCK00 without wasting scarce CF storage, and when is a dedicated CF cache set worse than sharing one pool?"
+  },
+  {
+    "id": 32,
+    "type": "dyk",
+    "firmStyle": "KPMG",
+    "topic": "IBM MQ Shared Queues & Clustering",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2026-12-30",
+    "didYouKnow": "IBM MQ Shared Queue CF structures cap inline payloads around 63 KB; larger messages silently offload to SMDS or DB2 BLOBs. On DB2 offload, every MQPUT/MQGET triggers DB2 I/O and logging, spiking MSU and tanking throughput.",
+    "question": "Your KPMG-audited MQ QSG payment hub joins an MQ Cluster across z/OS LPARs. EOD payloads grew to 120 KB, causing CF stalls, DB2 log spikes, and out-of-order messages. How do you re-architect it?",
+    "answer": "1. Move CFSTRUCT offload from DB2 BLOBs to SMDS (OFFLOAD(SMDS)) on dedicated SMS volumes to eliminate DB2 logging and MSU spikes; track via SMF 115/116 and RMF CF stats. 2. Tune OFFLD1TH/2TH/3TH and OFFLD1SZ thresholds, size structures with IBM CFSizer and DISPLAY CFSTRUCT headroom, and set RECOVER(YES) on CFLEVEL(5+) for SOX-critical queues. 3. Prevent out-of-order cluster delivery using DEFBIND(OPEN) or message grouping/logical sequence, and set CLWLUSEQ(LOCAL) where local QSG consumers exist. 4. Isolate non-persistent traffic on separate CFSTRUCTs and verify MQ archive logs, SMDS backups, and RACF MQQUEUE/MQCMDS least-privilege controls.",
+    "followUp": "If a QSG QMGR fails mid-transaction on a shared queue, how does peer recovery work and what audit proof verifies zero lost payments?"
   }
 ]
