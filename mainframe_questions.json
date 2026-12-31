@@ -382,5 +382,29 @@
     "question": "Your KPMG-audited MQ QSG payment hub joins an MQ Cluster across z/OS LPARs. EOD payloads grew to 120 KB, causing CF stalls, DB2 log spikes, and out-of-order messages. How do you re-architect it?",
     "answer": "1. Move CFSTRUCT offload from DB2 BLOBs to SMDS (OFFLOAD(SMDS)) on dedicated SMS volumes to eliminate DB2 logging and MSU spikes; track via SMF 115/116 and RMF CF stats. 2. Tune OFFLD1TH/2TH/3TH and OFFLD1SZ thresholds, size structures with IBM CFSizer and DISPLAY CFSTRUCT headroom, and set RECOVER(YES) on CFLEVEL(5+) for SOX-critical queues. 3. Prevent out-of-order cluster delivery using DEFBIND(OPEN) or message grouping/logical sequence, and set CLWLUSEQ(LOCAL) where local QSG consumers exist. 4. Isolate non-persistent traffic on separate CFSTRUCTs and verify MQ archive logs, SMDS backups, and RACF MQQUEUE/MQCMDS least-privilege controls.",
     "followUp": "If a QSG QMGR fails mid-transaction on a shared queue, how does peer recovery work and what audit proof verifies zero lost payments?"
+  },
+  {
+    "id": 33,
+    "type": "qa",
+    "firmStyle": "EY",
+    "topic": "CDC Streaming (IIDR / Kafka)",
+    "difficulty": "Architecture",
+    "addedDate": "2026-12-31",
+    "didYouKnow": "DB2 LOAD REPLACE LOG NO bypasses log-based CDC completely—IIDR emits zero changes unless refreshed. Also, IIDR reads logs via IFCID 306; one uncommitted UOW pins the cursor and stalls downstream latency.",
+    "question": "After a DB2 ALTER TABLE, REORG, and LOAD REPLACE, your IIDR-to-Kafka ledger stream silently drifted and broke cloud consumers with Avro errors. How do you harden schema safety, completeness, and SOX auditability?",
+    "answer": "1. Drift control: Block LOAD LOG NO on DATA CAPTURE CHANGES tables via CI/CD & RACF gates; if required, automate IIDR park, full refresh, and watermark sync. 2. Schema safety: Enforce Confluent Schema Registry BACKWARD_TRANSITIVE checks; run IIDR Describe & deploy Avro updates before DB2 ALTERs. 3. Log integrity: Monitor IFCID 306 read latency and uncommitted UOWs; preserve compression dicts across REORG so IIDR decodes older log rows without I/O spikes. 4. Delivery: Partition Kafka by account ID and carry DB2 LRSN/RBA + commit seq for idempotent upserts & DLQ triage. 5. SOX audit: Automate control-total & hash recon comparing DB2 cutoffs to committed Kafka sink counts, alerting on drift.",
+    "followUp": "How do you handle a multi-table parent-child DB2 commit so Kafka consumers never observe an orphan child before its parent?"
+  },
+  {
+    "id": 34,
+    "type": "dyk",
+    "firmStyle": "Deloitte",
+    "topic": "SMF / RMF Capacity & R4HA Analysis",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2026-12-31",
+    "didYouKnow": "SMF 70-1 shows LPAR %Busy, not hardware efficiency. Under z16 HiperDispatch, packing LPARs onto shared cores can lift L1MP cache misses & RNI (SMF 113), inflating MSUs/txn while WLM soft-cap lags behind the 4-hour rolling peak.",
+    "question": "A lead proposes tight WLM Defined Capacity soft-capping and packing workloads onto fewer z16 cores to trim R4HA MSUs. Using SMF 70-1, 72-3, and 113, why can that backfire and raise cost per transaction?",
+    "answer": "1. Cache & RNI penalty (SMF 113): Fewer cores force more LPAR dispatch preemption, pushing work to HiperDispatch vertical-low CPs, raising L1MP & Relative Nest Intensity (RNI) so each txn burns more CPU cycles. 2. Soft-cap lag (SMF 70-1/89-1): WLM caps trigger only after R4HA crosses Defined Capacity; delayed batch spills into the next SCRT hour, widening the peak plateau. 3. SMT-2 distortion: Read SMF 70-1 core busy and RMF Wait/Delay samples, not logical %Busy, plus SMF 30 zIIP-on-CP time (IIPHONORPRIORITY=YES) inflating MSUs. 4. Better lever: Model RNI before right-sizing, switch to Group Capacity (GCL), and protect OLTP PI via WLM IMP 1-2 so capping trims discretionary batch (IMP 4-5) first.",
+    "followUp": "How do you verify via SMF 113 and RMF Type 70-1 that an LPAR resize actually lowered MIPS-per-transaction instead of masking it with batch delay?"
   }
 ]
