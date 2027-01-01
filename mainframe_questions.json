@@ -406,5 +406,29 @@
     "question": "A lead proposes tight WLM Defined Capacity soft-capping and packing workloads onto fewer z16 cores to trim R4HA MSUs. Using SMF 70-1, 72-3, and 113, why can that backfire and raise cost per transaction?",
     "answer": "1. Cache & RNI penalty (SMF 113): Fewer cores force more LPAR dispatch preemption, pushing work to HiperDispatch vertical-low CPs, raising L1MP & Relative Nest Intensity (RNI) so each txn burns more CPU cycles. 2. Soft-cap lag (SMF 70-1/89-1): WLM caps trigger only after R4HA crosses Defined Capacity; delayed batch spills into the next SCRT hour, widening the peak plateau. 3. SMT-2 distortion: Read SMF 70-1 core busy and RMF Wait/Delay samples, not logical %Busy, plus SMF 30 zIIP-on-CP time (IIPHONORPRIORITY=YES) inflating MSUs. 4. Better lever: Model RNI before right-sizing, switch to Group Capacity (GCL), and protect OLTP PI via WLM IMP 1-2 so capping trims discretionary batch (IMP 4-5) first.",
     "followUp": "How do you verify via SMF 113 and RMF Type 70-1 that an LPAR resize actually lowered MIPS-per-transaction instead of masking it with batch delay?"
+  },
+  {
+    "id": 35,
+    "type": "qa",
+    "firmStyle": "KPMG",
+    "topic": "Mainframe DevOps (DBB / Zowe / Git)",
+    "difficulty": "Architecture",
+    "addedDate": "2027-01-01",
+    "didYouKnow": "Git commit SHAs vanish inside PDSE load modules unless stamped into binder metadata or DBB Build Reports. Without SHA-to-CONTOKEN lineage, auditors cannot prove which exact source runs in production.",
+    "question": "Two parallel Git branches modify a COBOL/DB2 program; a Zowe/DBB hotfix hits prod and triggers SQLCODE -818 plus a KPMG SOX finding on CI/CD runner authority. How do you fix the pipeline?",
+    "answer": "1. Fix -818 drift: bundle load module, DBRM, and DBB Build Report as one immutable artifact; deploy via Wazi Deploy/UCD with atomic DB2 BIND using PACKAGE VERSION tags for safe rollback. 2. Prove SOX lineage: stamp Git SHA, change ID, and DBRM CONTOKEN into PDSE binder metadata; reconcile with DB2 SYSPACKAGE and SMF 80 audit logs. 3. Stop overwrites: enforce protected release branches, PR checks, and automated hotfix back-merges gated by DBB metadata dependency checks. 4. Secure Zowe: replace static runner IDs with Zowe API ML using X.509/PassTickets, scoped RACF SURROGAT/FACILITY profiles, and SoD-approved prod gates.",
+    "followUp": "How do you roll back a bad COBOL/DB2 release in CICS if the new DB2 package already ran ALTER TABLE and CICS uses NEWCOPY?"
+  },
+  {
+    "id": 36,
+    "type": "dyk",
+    "firmStyle": "EY",
+    "topic": "RACF, ICSF & Pervasive Encryption",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2027-01-01",
+    "didYouKnow": "Rotating an ICSF AES Master Key re-enciphers the CKDS, NOT petabytes of encrypted z/OS datasets; those stay encrypted under their DEKs. Yet a CKDS mismatch on a DR LPAR makes DFSMShsm restores and DB2/VSAM logs unreadable.",
+    "question": "EY asks: How do you safely rotate ICSF Master Keys across a z16 Parallel Sysplex and guarantee zero-loss DR recovery for Pervasive-Encrypted DB2/VSAM without halting 24x7 CICS?",
+    "answer": "1. Enforce RACF SoD: separate Crypto Admins (TKE/master keys), Storage Admins (STGADMIN/SMS DATAKEY, no CSFKEYS read), and App/DBAs (DATASET + CSFKEYS) to isolate cleartext. 2. Run zero-downtime rotation: load the New AES Master Key into CEX8C coprocessors via TKE, then execute ICSF Coordinated Change Master Key to re-encipher the CKDS Sysplex-wide without unloading datasets. 3. Guarantee DR parity: replicate updated CKDS/PKDS backups in sync with DFSMShsm/GDPS; validate DR restores on standby HSMs holding matching master keys. 4. Prove compliance: monitor SMF 82 and SMF 80, retain dual-control TKE logs, and alert on any unencrypted dataset allocation or unexpected CSFKEYS access.",
+    "followUp": "When must you actually re-encrypt underlying DB2/VSAM datasets instead of just rotating the ICSF Master Key, and how do you do it online?"
   }
 ]
