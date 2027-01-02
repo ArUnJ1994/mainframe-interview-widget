@@ -430,5 +430,29 @@
     "question": "EY asks: How do you safely rotate ICSF Master Keys across a z16 Parallel Sysplex and guarantee zero-loss DR recovery for Pervasive-Encrypted DB2/VSAM without halting 24x7 CICS?",
     "answer": "1. Enforce RACF SoD: separate Crypto Admins (TKE/master keys), Storage Admins (STGADMIN/SMS DATAKEY, no CSFKEYS read), and App/DBAs (DATASET + CSFKEYS) to isolate cleartext. 2. Run zero-downtime rotation: load the New AES Master Key into CEX8C coprocessors via TKE, then execute ICSF Coordinated Change Master Key to re-encipher the CKDS Sysplex-wide without unloading datasets. 3. Guarantee DR parity: replicate updated CKDS/PKDS backups in sync with DFSMShsm/GDPS; validate DR restores on standby HSMs holding matching master keys. 4. Prove compliance: monitor SMF 82 and SMF 80, retain dual-control TKE logs, and alert on any unencrypted dataset allocation or unexpected CSFKEYS access.",
     "followUp": "When must you actually re-encrypt underlying DB2/VSAM datasets instead of just rotating the ICSF Master Key, and how do you do it online?"
+  },
+  {
+    "id": 37,
+    "type": "qa",
+    "firmStyle": "Deloitte",
+    "topic": "SOX ITGC / PCI-DSS Audit Controls",
+    "difficulty": "9+ YoE Lead",
+    "addedDate": "2027-01-02",
+    "didYouKnow": "SMF logstreams aren't immutable: privileged storage IDs can clear records before SIEM pull. PCI-DSS v4.0 Req 10.3 mandates strict RACF logstream ACLs, WORM offload, and SMF type 80/83 alerting on any access or APF-library change.",
+    "question": "Deloitte's SOX ITGC audit finds prod JCL overrides and emergency COBOL promotions lack enforced SoD, while storage admins can delete SMF 80/89 logs before SIEM pull. How do you remediate this end to end?",
+    "answer": "1) Enforce SoD in RACF: revoke dev/ops UPDATE on prod LOADLIB, PROCLIB, and JCLLIB; grant UPDATE only to the Endevor/DBB STC, hardened with RACF PROGRAM control. 2) Gate changes: force Git/ServiceNow hotfixes through automated CI/CD approvals and tie any IWS/Control-M JCL overrides to reconciled tickets. 3) Protect SMF integrity: restrict IXG logstream and STGADMIN DELETE/UPDATE to an isolated security STC; stream SMF 80/83/92 and DB2 IFCID 140-145 via CDP to WORM SIEM storage with SHA-256 hashes. 4) Alert on tampering: monitor APF/PPT/PARMLIB edits and SMF clears/sequence gaps in real time. 5) Archive signed quarterly evidence linking tickets, Git commit SHAs, DBB hashes, and prod DB2 binds.",
+    "followUp": "How do you prove to auditors that an emergency privileged STC itself wasn't abused to bypass approvals during a 2 a.m. SEV-1 batch outage?"
+  },
+  {
+    "id": 38,
+    "type": "dyk",
+    "firmStyle": "KPMG",
+    "topic": "GDPS, Safeguarded Copy & Cyber Vault",
+    "difficulty": "Architecture",
+    "addedDate": "2027-01-02",
+    "didYouKnow": "DS8900F Safeguarded Copy auto-purges oldest backups if write churn fills its virtual capacity pool. A ransomware or runaway batch burst can flush clean history even though backups are immutable to z/OS hosts.",
+    "question": "Your bank deployed GDPS LCP and DS8900F Safeguarded Copy for a Cyber Vault, but never sized write-delta churn or ran isolated DB2 recovery drills. What hidden gaps break cyber recovery during an attack?",
+    "answer": "1) Prevent pool exhaustion: size DS8900F Safeguarded capacity from SMF 42/74 write-delta peaks with burst headroom; alert on churn spikes so clean points aren't auto-purged. 2) Atomic consistency: bind GDPS LCP snapshots across DB2 data, logs, BSDS, ICF catalogs, MQ, and RACF DB; skew causes unrecoverable splits. 3) Key & identity escrow: protect ICSF master keys, TKE backups, and RACF DB offline so Pervasive Encryption volumes decrypt cleanly in isolation. 4) Continuous clean-room tests: regularly restore snapshots to an air-gapped LPAR, run DB2 CHECK DATA and IDCAMS EXAMINE, and track Cyber Vault anomaly/entropy scores to detect slow corruption before declaring RTO.",
+    "followUp": "How do you tune Safeguarded Copy interval and retention to balance DORA/regulatory RPO against DS8900F virtual capacity cost and I/O overhead?"
   }
 ]
